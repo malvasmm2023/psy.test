@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тест: Стратегія в конфлікті</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0E0C0A;
+  --surface: #161310;
+  --card: #1E1A16;
+  --border: #2E2720;
+  --warm: #C9A06B;
+  --rose: #C4705A;
+  --sage: #7A9E82;
+  --blue: #6A8FA8;
+  --text: #F0EBE3;
+  --muted: #7A6E64;
+  --radius: 16px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Jost', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px 80px;
+}
+
+.badge {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--warm);
+  margin-bottom: 16px;
+  opacity: 0.8;
+}
+
+h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-weight: 300;
+  text-align: center;
+  line-height: 1.2;
+  margin-bottom: 12px;
+  max-width: 600px;
+}
+
+h1 em { font-style: italic; color: var(--rose); }
+
+.subtitle {
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-align: center;
+  max-width: 440px;
+  line-height: 1.6;
+  font-weight: 300;
+  margin-bottom: 48px;
+}
+
+/* SCREENS */
+.screen { width: 100%; max-width: 760px; display: none; flex-direction: column; align-items: center; }
+.screen.active { display: flex; }
+
+/* QUESTION */
+.q-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+
+.q-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
+  font-weight: 400;
+  text-align: center;
+  line-height: 1.4;
+  margin-bottom: 36px;
+  max-width: 560px;
+  padding: 0 10px;
+}
+
+/* IMAGE GRID */
+.img-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  width: 100%;
+}
+
+.img-card {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.25s, transform 0.2s;
+  aspect-ratio: 1/1;
+  background: var(--card);
+}
+
+.img-card:hover { transform: scale(1.02); border-color: var(--warm); }
+.img-card.selected { border-color: var(--warm); }
+.img-card.selected::after {
+  content: '✓';
+  position: absolute;
+  top: 10px; right: 12px;
+  background: var(--warm);
+  color: #fff;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.img-card canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.img-label {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 28px 14px 14px;
+  background: linear-gradient(transparent, rgba(0,0,0,0.75));
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: #fff;
+  text-align: center;
+}
+
+/* PROGRESS */
+.progress-wrap {
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-bottom: 36px;
+}
+.progress-bar {
+  height: 100%;
+  background: var(--warm);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* NAV */
+.nav-btn {
+  margin-top: 28px;
+  padding: 14px 40px;
+  background: var(--warm);
+  color: #0E0C0A;
+  border: none;
+  border-radius: 40px;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.2s;
+  opacity: 0.3;
+  pointer-events: none;
+}
+.nav-btn.ready { opacity: 1; pointer-events: all; }
+.nav-btn.ready:hover { transform: scale(1.04); }
+
+/* RESULT */
+.result-icon {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  margin-bottom: 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem;
+}
+
+.result-type {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--warm);
+  margin-bottom: 12px;
+}
+
+.result-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  font-weight: 400;
+  text-align: center;
+  margin-bottom: 20px;
+  line-height: 1.2;
+}
+
+.result-desc {
+  font-size: 0.92rem;
+  color: #C8C0B6;
+  line-height: 1.75;
+  text-align: center;
+  max-width: 480px;
+  font-weight: 300;
+  margin-bottom: 16px;
+}
+
+.result-tip {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warm);
+  border-radius: 10px;
+  padding: 16px 20px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.65;
+  max-width: 480px;
+  width: 100%;
+  margin-bottom: 32px;
+}
+
+.restart-btn {
+  padding: 12px 32px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 40px;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.restart-btn:hover { border-color: var(--warm); color: var(--warm); }
+
+@media (max-width: 500px) {
+  .img-grid { gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="badge">Психологічний тест</div>
+<h1>Яка твоя стратегія<br><em>в конфлікті?</em></h1>
+<p class="subtitle">Обирай картинку, яка тебе чіпляє — і дізнайся, як ти насправді поводишся, коли стає напружено</p>
+
+<!-- SCREENS -->
+<div id="s0" class="screen active">
+  <div class="progress-wrap"><div class="progress-bar" id="pb" style="width:0%"></div></div>
+  <div class="q-label" id="ql">Питання 1 із 4</div>
+  <div class="q-text" id="qt"></div>
+  <div class="img-grid" id="ig"></div>
+  <button class="nav-btn" id="nb" onclick="next()">Далі →</button>
+</div>
+
+<div id="result" class="screen">
+  <div class="result-icon" id="ri"></div>
+  <div class="result-type">Твій результат</div>
+  <div class="result-title" id="rt"></div>
+  <div class="result-desc" id="rd"></div>
+  <div class="result-tip" id="rtip"></div>
+  <button class="restart-btn" onclick="restart()">Пройти ще раз</button>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "Яка сцена викликає в тебе найбільше напруження?",
+    options: [
+      { label: "Порожня кімната після сварки", value: "B", color: ["#1a1f2e","#2a3144","#1a1f2e","#0e1118"], emoji: "🚪" },
+      { label: "Двоє, що говорять — але не чують одне одного", value: "A", color: ["#2e1a1a","#442a2a","#2e1a1a","#180e0e"], emoji: "🗣" },
+      { label: "Людина, що стримує сльози", value: "C", color: ["#1a2e1f","#2a4433","#1a2e1f","#0e180e"], emoji: "💧" },
+      { label: "Тиша за столом", value: "D", color: ["#2a2a1a","#3d3d26","#2a2a1a","#18180e"], emoji: "🍽" },
+    ]
+  },
+  {
+    text: "Яке місце тебе найбільше тривожить?",
+    options: [
+      { label: "Коридор — між «іти» і «залишитись»", value: "B", color: ["#1e1e2e","#2a2a44","#1e1e2e","#111118"], emoji: "🚶" },
+      { label: "Кухня, де відбуваються всі важкі розмови", value: "A", color: ["#2e1e1e","#442a2a","#2e1e1e","#180e0e"], emoji: "🏠" },
+      { label: "Ліжко, де лежиш і не можеш заснути", value: "D", color: ["#1e2e2a","#2a4440","#1e2e2a","#0e1816"], emoji: "🌙" },
+      { label: "Вулиця вночі — сама", value: "C", color: ["#1e1e1e","#2e2e2e","#1e1e1e","#0e0e0e"], emoji: "🌃" },
+    ]
+  },
+  {
+    text: "Яка текстура передає твій стан у конфлікті?",
+    options: [
+      { label: "Крижана поверхня — холодна і гладка", value: "B", color: ["#1a2a35","#2a4055","#1a2a35","#0e161e"], emoji: "🧊" },
+      { label: "Розбите скло — гостре і блискуче", value: "D", color: ["#2e2a1a","#44401f","#2e2a1a","#18160e"], emoji: "💎" },
+      { label: "М'яка тканина — яку стискаєш в руці", value: "C", color: ["#2e1a2a","#442a3d","#2e1a2a","#180e16"], emoji: "🧶" },
+      { label: "Вогонь — теплий, але небезпечний", value: "A", color: ["#2e1a1a","#55261a","#2e1a1a","#180e0e"], emoji: "🔥" },
+    ]
+  },
+  {
+    text: "Яке фото найближче до твого внутрішнього стану після сварки?",
+    options: [
+      { label: "Море після шторму — тихо, але сліди є", value: "A", color: ["#1a2535","#263a55","#1a2535","#0e1620"], emoji: "🌊" },
+      { label: "Закрите вікно в дощ", value: "B", color: ["#1a1f2a","#26304a","#1a1f2a","#0e1118"], emoji: "🪟" },
+      { label: "Свічка догорає", value: "C", color: ["#2e2010","#4a3018","#2e2010","#180e0e"], emoji: "🕯" },
+      { label: "Порожні вулиці на світанку", value: "D", color: ["#1a2020","#263535","#1a2020","#0e1616"], emoji: "🌅" },
+    ]
+  }
+];
+
+const results = {
+  A: {
+    title: "Відкритий діалог",
+    icon: "🌊",
+    color: "#6A8FA8",
+    desc: "Ти не тікаєш від конфлікту. Тобі важливо проговорити, зрозуміти, вирішити. Це рідкісна і цінна якість — ти не накопичуєш, а говориш. Навіть коли боляче.",
+    tip: "💡 Стежи за тим, щоб відкритість не перетворювалась на тиск. Іноді партнеру потрібен час перед розмовою — і це не уникнення, а інший темп."
+  },
+  B: {
+    title: "Тихе відступлення",
+    icon: "🚪",
+    color: "#7A9E82",
+    desc: "Коли напружено — ти йдеш усередину. Тобі потрібен простір, щоб переварити. Це не слабкість і не холодність — це твій спосіб захиститись.",
+    tip: "💡 Ризик: важливі речі так і залишаються несказаними. Спробуй після паузи повертатись до розмови — навіть якщо незручно."
+  },
+  C: {
+    title: "Миротворець",
+    icon: "🕯",
+    color: "#C9A06B",
+    desc: "Ти робиш все, щоб зберегти мир і не поранити іншого. Твоя чуйність — справжня сила. Але іноді за нею ховається страх — бути відкинутою, спричинити біль.",
+    tip: "💡 Запитай себе: коли ти поступаєшся — це з любові чи зі страху? Різниця — ключова."
+  },
+  D: {
+    title: "Відкладена реакція",
+    icon: "💎",
+    color: "#C4705A",
+    desc: "Твої емоції справжні і глибокі. Але вони часто спрацьовують із затримкою — і тоді реакція здається непропорційною ситуації. Насправді ти просто довго тримала.",
+    tip: "💡 Спробуй помічати злість або образу раніше — до того, як вони накопичились. Маленьке «мені це неприємно» рятує від великого вибуху."
+  }
+};
+
+let current = 0;
+let answers = [];
+let selected = null;
+
+function drawScene(canvas, colors, emoji) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.offsetWidth || 300;
+  const h = canvas.height = canvas.offsetHeight || 300;
+
+  // Gradient background
+  const grd = ctx.createRadialGradient(w*0.3, h*0.3, 0, w*0.7, h*0.7, w);
+  grd.addColorStop(0, colors[1]);
+  grd.addColorStop(0.5, colors[0]);
+  grd.addColorStop(1, colors[3]);
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, w, h);
+
+  // Noise texture simulation with small rects
+  ctx.globalAlpha = 0.04;
+  for(let i=0; i<200; i++) {
+    ctx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#000000';
+    ctx.fillRect(Math.random()*w, Math.random()*h, Math.random()*3+1, Math.random()*3+1);
+  }
+  ctx.globalAlpha = 1;
+
+  // Subtle circle
+  ctx.beginPath();
+  ctx.arc(w*0.65, h*0.35, w*0.25, 0, Math.PI*2);
+  ctx.fillStyle = colors[2];
+  ctx.globalAlpha = 0.3;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Emoji
+  ctx.font = `${Math.min(w,h)*0.28}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = 0.9;
+  ctx.fillText(emoji, w/2, h/2);
+  ctx.globalAlpha = 1;
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('ql').textContent = `Питання ${current+1} із ${questions.length}`;
+  document.getElementById('qt').textContent = q.text;
+  document.getElementById('pb').style.width = `${(current / questions.length) * 100}%`;
+
+  const grid = document.getElementById('ig');
+  grid.innerHTML = '';
+  selected = null;
+  document.getElementById('nb').classList.remove('ready');
+
+  q.options.forEach((opt, i) => {
+    const card = document.createElement('div');
+    card.className = 'img-card';
+    card.onclick = () => selectCard(card, opt.value);
+
+    const canvas = document.createElement('canvas');
+    card.appendChild(canvas);
+
+    const label = document.createElement('div');
+    label.className = 'img-label';
+    label.textContent = opt.label;
+    card.appendChild(label);
+
+    grid.appendChild(card);
+
+    setTimeout(() => drawScene(canvas, opt.color, opt.emoji), 10);
+  });
+}
+
+function selectCard(card, value) {
+  document.querySelectorAll('.img-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  selected = value;
+  document.getElementById('nb').classList.add('ready');
+}
+
+function next() {
+  if (!selected) return;
+  answers.push(selected);
+  current++;
+  if (current < questions.length) {
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById('pb').style.width = '100%';
+  // Count
+  const counts = {A:0, B:0, C:0, D:0};
+  answers.forEach(a => counts[a]++);
+  const top = Object.entries(counts).sort((a,b) => b[1]-a[1])[0][0];
+  const r = results[top];
+
+  document.getElementById('ri').textContent = r.icon;
+  document.getElementById('ri').style.background = r.color + '22';
+  document.getElementById('rt').textContent = r.title;
+  document.getElementById('rd').textContent = r.desc;
+  document.getElementById('rtip').textContent = r.tip;
+
+  document.getElementById('s0').classList.remove('active');
+  document.getElementById('result').classList.add('active');
+}
+
+function restart() {
+  current = 0; answers = []; selected = null;
+  document.getElementById('result').classList.remove('active');
+  document.getElementById('s0').classList.add('active');
+  renderQuestion();
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
